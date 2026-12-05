@@ -17,11 +17,30 @@ const venueById = new Map(venues.map(v => [v.id, v]));
 const guideById = new Map(venueGuides.map(g=>[g.id,g]));
 const guideForVenue = new Map(venueGuides.flatMap(g=>g.venueIds.map(id=>[id,g])));
 const equipmentById = new Map(equipment.map(p => [p.id, p]));
-const img = id => "assets/venues/" + id + ".jpg";
-function venueImageSources(id, sizes){
-  const largeSource=id==="turf" ? `, ${img(id)} 2400w` : "";
-  return `srcset="assets/responsive/${id}-640.webp 640w, assets/responsive/${id}-1200.webp 1200w${largeSource}" sizes="${sizes}"`;
+const venuePreview = id => `assets/responsive/${id}-320.jpg`;
+function venueImageSources(id, sizes, detail = false){
+  const preview=venuePreview(id);
+  const large=detail ? `, assets/responsive/${id}-1200.webp 1200w` : "";
+  return `src="${preview}" srcset="${preview} 320w, assets/responsive/${id}-640.webp 640w${large}" sizes="${sizes}" data-image-fallback="${preview}"`;
 }
+const equipmentThumb = product => product.image.replace(/\/([^/]+)\.webp$/, "/thumb/$1.jpg");
+document.addEventListener("error",event=>{
+  const image=event.target;
+  if(!(image instanceof HTMLImageElement) || !image.closest("main, #panel") || image.dataset.imageRetried)return;
+  const failedSource=image.currentSrc || image.src;
+  if(!failedSource)return;
+  const retryURL=new URL(image.dataset.imageFallback || failedSource,document.baseURI);
+  if(retryURL.href===failedSource && /^https?:$/.test(retryURL.protocol)){
+    retryURL.searchParams.set("retry","1");
+  }
+  image.dataset.imageRetried="true";
+  if(image.parentElement?.tagName==="PICTURE"){
+    image.parentElement.querySelectorAll("source").forEach(source=>source.remove());
+  }
+  image.removeAttribute("srcset");
+  image.removeAttribute("sizes");
+  image.src=retryURL.href;
+},true);
 const venueCardSizes="(max-width: 690px) 45vw, (max-width: 1024px) 31vw, 25vw";
 const main = document.getElementById("main");
 const panel = document.getElementById("panel");
@@ -61,9 +80,9 @@ let searchQuery = "", searchScope = "all";
 const searchScopes = {all:"全部", models:"场地模型", guides:"场地百科", services:"工程服务", products:"设施装备"};
 const guideSports = {basketball:["篮球类"],racket:["匹克球类","网球类"],track:["田径类"],turf:["足球类"],badminton:["羽毛球类"]};
 const campaigns=[
-  {tag:"VENUES & EQUIPMENT",title:["建设好场地，","配齐好装备。"],desc:"体育场地新建、翻新、维护及装备批发，服务广东全省。",cta:"查看建设与维护服务",url:"#services",photo:"assets/court-hero.webp",alt:"俯瞰红色室外篮球场及白色场线"},
-  {tag:"COURT RENOVATION",title:["旧场地，","新开局。"],desc:"从开裂的底线到磨损的面层，找到适合的翻新方案。",cta:"了解场地翻新",url:"#shop/renew",photo:img("tennis"),alt:"网球场硬地面层与球场标线"},
-  {tag:"FACILITY CARE",title:["养好场，","再上场。"],desc:"让草坪梳理、接缝巡查与局部修复成为日常。",cta:"查看维护服务",url:"#shop/care",photo:img("turf"),alt:"足球场草坪及边界线"}
+  {tag:"VENUES & EQUIPMENT",title:["建设好场地，","配齐好装备。"],desc:"体育场地新建、翻新、维护及装备批发，服务广东全省。",cta:"查看建设与维护服务",url:"#services",alt:"俯瞰红色室外篮球场及白色场线"},
+  {tag:"COURT RENOVATION",title:["旧场地，","新开局。"],desc:"从开裂的底线到磨损的面层，找到适合的翻新方案。",cta:"了解场地翻新",url:"#shop/renew",photo:"tennis",alt:"网球场硬地面层与球场标线"},
+  {tag:"FACILITY CARE",title:["养好场，","再上场。"],desc:"让草坪梳理、接缝巡查与局部修复成为日常。",cta:"查看维护服务",url:"#shop/care",photo:"turf",alt:"足球场草坪及边界线"}
 ];
 let heroIntroPlayed = false;
 function badge(){
@@ -95,14 +114,17 @@ function notify(msg){
 }
 function hero(motion = ""){
   const campaign = campaigns[slide];
-  const sources=slide===0
-    ? 'srcset="assets/responsive/court-hero-960.webp 960w, assets/responsive/court-hero-1440.webp 1440w, assets/court-hero.webp 1942w" sizes="(max-width: 690px) 1100px, 100vw"'
-    : venueImageSources(slide===1?"tennis":"turf","(max-width: 690px) 750px, 100vw");
+  const mobilePhoto=campaign.photo
+    ? `assets/responsive/${campaign.photo}-640.webp`
+    : "assets/responsive/court-hero-960.webp";
+  const sources=campaign.photo
+    ? venueImageSources(campaign.photo,"100vw",true)
+    : 'src="assets/responsive/court-hero-480.jpg" srcset="assets/responsive/court-hero-960.webp 960w, assets/responsive/court-hero-1440.webp 1440w" sizes="100vw" data-image-fallback="assets/responsive/court-hero-480.jpg"';
   const courtTrace = motion === "intro" ? `
     <svg class="hero-court-trace" viewBox="0 0 1942 809" aria-hidden="true">
       <path d="M1690 729 1262 627 1264 182 1890 28" pathLength="1"/>
     </svg>` : "";
-  return `<img class="hero-image${motion === "slide" ? " hero-slide-in" : ""}" src="${campaign.photo}" ${sources} alt="${campaign.alt}" fetchpriority="high">
+  return `<picture><source media="(max-width: 690px)" srcset="${mobilePhoto}"><img class="hero-image${motion === "slide" ? " hero-slide-in" : ""}" ${sources} alt="${campaign.alt}" fetchpriority="high"></picture>
     <div class="hero-shade"></div>${courtTrace}
     <div class="hero-content">
       <div class="eyebrow">${campaign.tag}</div>
@@ -121,10 +143,10 @@ function hero(motion = ""){
 }
 function knowledgeCard(g){
   const liked=saved.has(g.id);
-  return `<article class="product-card knowledge-card"><a class="product-link" href="#guide/${g.id}"><span class="photo"><img src="${img(g.photo)}" ${venueImageSources(g.photo,venueCardSizes)} alt="${g.name}示意" loading="lazy" decoding="async"></span><span class="product-info"><strong>${g.name}</strong>${icon("up")}</span><span class="product-type">${g.summary}</span><span class="knowledge-link">材料与工艺百科 ${icon("arrow")}</span></a><button class="round save-item ${liked?"is-saved":""}" data-save="${g.id}" aria-pressed="${liked}" aria-label="${liked?"取消收藏":"收藏"}${g.name}百科">${icon("heart")}</button></article>`;
+  return `<article class="product-card knowledge-card"><a class="product-link" href="#guide/${g.id}"><span class="photo"><img ${venueImageSources(g.photo,venueCardSizes)} alt="${g.name}示意" loading="lazy" decoding="async"></span><span class="product-info"><strong>${g.name}</strong>${icon("up")}</span><span class="product-type">${g.summary}</span><span class="knowledge-link">材料与工艺百科 ${icon("arrow")}</span></a><button class="round save-item ${liked?"is-saved":""}" data-save="${g.id}" aria-pressed="${liked}" aria-label="${liked?"取消收藏":"收藏"}${g.name}百科">${icon("heart")}</button></article>`;
 }
 function serviceCard(g,mode){
-  return `<article class="product-card"><button class="product-link" data-venue="${g.venueIds[0]}" data-mode="${mode}"><span class="photo"><img src="${img(g.photo)}" ${venueImageSources(g.photo,venueCardSizes)} alt="${g.name}示意" loading="lazy" decoding="async"></span><span class="product-info"><strong>${g.name}</strong>${icon("up")}</span><span class="product-type">${g.venueIds.length>1?"选择匹克球或网球项目，整理服务需求":"选择服务内容，整理项目需求"}</span></button></article>`;
+  return `<article class="product-card"><button class="product-link" data-venue="${g.venueIds[0]}" data-mode="${mode}"><span class="photo"><img ${venueImageSources(g.photo,venueCardSizes)} alt="${g.name}示意" loading="lazy" decoding="async"></span><span class="product-info"><strong>${g.name}</strong>${icon("up")}</span><span class="product-type">${g.venueIds.length>1?"选择匹克球或网球项目，整理服务需求":"选择服务内容，整理项目需求"}</span></button></article>`;
 }
 function guideIndex(){
   main.innerHTML=`<section class="collection guide-index"><div class="crumb"><a href="#">首页</a>　/　场地技术百科</div><p class="overline">VENUE KNOWLEDGE</p><h1>先了解材料，再看懂工艺。</h1><p class="collection-intro">五类运动场地，从面层选材、系统构造到施工流程与质量关注点，逐步了解一片好场地如何形成。</p><div class="knowledge-grid">${venueGuides.map(knowledgeCard).join("")}</div></section>`;
@@ -135,7 +157,7 @@ function guidePage(id){
   const chapterLinks=[["materials","材料选择"],["layers","系统构造"],["process","施工工艺"],["checks","质量关注点"],["faq","常见问题"]];
   main.innerHTML=`<article class="venue-guide collection" data-guide="${g.id}">
     <div class="crumb"><a href="#">首页</a>　/　<a href="#venues">场地类型</a>　/　${g.name}</div>
-    <header class="guide-hero"><div><p class="overline">VENUE KNOWLEDGE / ${g.english}</p><h1>${g.name}</h1><p class="guide-subtitle">材料与施工工艺百科</p><p class="collection-intro">${g.intro}</p><div class="guide-topics"><span>面层选材</span><span>系统构造</span><span>施工工艺</span></div></div><img src="${img(g.photo)}" ${venueImageSources(g.photo,"(max-width: 690px) 95vw, 55vw")} alt="${g.name}场地示意"></header>
+    <header class="guide-hero"><div><p class="overline">VENUE KNOWLEDGE / ${g.english}</p><h1>${g.name}</h1><p class="guide-subtitle">材料与施工工艺百科</p><p class="collection-intro">${g.intro}</p><div class="guide-topics"><span>面层选材</span><span>系统构造</span><span>施工工艺</span></div></div><img ${venueImageSources(g.photo,"(max-width: 690px) 95vw, 55vw",true)} alt="${g.name}场地示意"></header>
     <nav class="guide-categories" aria-label="切换场地百科">${venueGuides.map(v=>`<a href="#guide/${v.id}" ${v.id===id?'aria-current="page"':''}>${v.name}</a>`).join("")}</nav>
     <div class="guide-layout"><aside class="guide-toc"><p>本页目录</p>${chapterLinks.map(([key,label],i)=>`<a href="#guide/${id}/${key}" data-chapter="${key}"><span>0${i+1}</span>${label}</a>`).join("")}<a href="#guide/${id}/sources" data-chapter="sources"><span>06</span>参考资料</a></aside><div class="guide-body">
       <section id="guide-materials" class="guide-section"><p class="overline">01 / MATERIALS</p><h2>材料怎么选？</h2><p class="guide-section-intro">比较完整的材料系统与适用环境，而不只看面层名称。</p><div class="material-grid">${g.materials.map(m=>`<article class="material-card"><h3>${m.name}</h3><p>${m.description}</p><dl><div><dt>适用方向</dt><dd>${m.suitable}</dd></div><div><dt>选择时关注</dt><dd>${m.attention}</dd></div></dl></article>`).join("")}</div></section>
@@ -156,7 +178,7 @@ function guidePage(id){
 function home(modelId){
   const showIntro = !location.hash && slide === 0 && !heroIntroPlayed;
   if (showIntro) heroIntroPlayed = true;
-  main.innerHTML=`<section class="hero" aria-label="体育场地与设施装备">${hero(showIntro ? "intro" : "")}</section><section class="section venue-knowledge-home" id="venues" aria-labelledby="venue-heading"><div class="section-head"><div><div class="overline">VENUE KNOWLEDGE</div><h2 id="venue-heading">场地类型</h2></div><a class="text-link" href="#shop/all">技术百科 ${icon("up")}</a></div><p class="section-intro">从材料选择到施工工艺，了解五类运动场地的技术知识。</p><div class="knowledge-grid">${venueGuides.map(knowledgeCard).join("")}</div></section><section class="section sport-section" id="services"><div class="section-head"><div><div class="overline">OUR SERVICES</div><h2>建设与维护服务</h2></div></div><p class="section-intro">选择新建、翻新或维护，再按运动项目整理服务与询价需求。</p><div class="sport-grid">${Object.entries(serviceTypes).map(([key,s])=>`<a class="sport-tile" href="#shop/${key}"><img src="${img(s.photo)}" ${venueImageSources(s.photo,"(max-width: 690px) 95vw, 33vw")} loading="lazy" decoding="async" alt="${s.alt||""}"><strong>${s.name}</strong>${icon("up")}</a>`).join("")}</div></section>`;
+  main.innerHTML=`<section class="hero" aria-label="体育场地与设施装备">${hero(showIntro ? "intro" : "")}</section><section class="section venue-knowledge-home" id="venues" aria-labelledby="venue-heading"><div class="section-head"><div><div class="overline">VENUE KNOWLEDGE</div><h2 id="venue-heading">场地类型</h2></div><a class="text-link" href="#shop/all">技术百科 ${icon("up")}</a></div><p class="section-intro">从材料选择到施工工艺，了解五类运动场地的技术知识。</p><div class="knowledge-grid">${venueGuides.map(knowledgeCard).join("")}</div></section><section class="section sport-section" id="services"><div class="section-head"><div><div class="overline">OUR SERVICES</div><h2>建设与维护服务</h2></div></div><p class="section-intro">选择新建、翻新或维护，再按运动项目整理服务与询价需求。</p><div class="sport-grid">${Object.entries(serviceTypes).map(([key,s])=>`<a class="sport-tile" href="#shop/${key}"><img ${venueImageSources(s.photo,"(max-width: 690px) 95vw, 33vw")} loading="lazy" decoding="async" alt="${s.alt||""}"><strong>${s.name}</strong>${icon("up")}</a>`).join("")}</div></section>`;
   document.querySelector(".hero").insertAdjacentHTML("afterend", `<nav class="journey-grid" aria-label="快速找到所需">
     <a class="journey-card" href="#services"><span>场地工程</span><strong>新建、翻新或维护场地</strong><p>选择服务和运动项目，整理工程需求。</p>${icon("arrow")}</a>
     <a class="journey-card" href="#equipment"><span>装备采购</span><strong>采购设施与运动用品</strong><p>按运动项目查找装备，选择配置和数量。</p>${icon("arrow")}</a>
@@ -177,7 +199,7 @@ function home(modelId){
   main.insertAdjacentHTML("beforeend",`<section class="section equipment-home"><div class="section-head"><div><div class="overline">SPORTS EQUIPMENT</div><h2>好场地，也要好装备。</h2></div><a class="text-link" href="#equipment">浏览全部装备 ${icon("up")}</a></div><p class="section-intro">篮球、匹克球、足球、羽毛球、排球、乒乓球、健身器材、网球与田径，九大品类全部询价。</p><div class="product-grid">${[equipment[0],equipment[2],equipment[4]].map(equipmentCard).join("")}</div><div class="equipment-note">按需求选择配置，加入清单统一询价。${icon("arrow")}</div></section><section class="home-contact"><div><p class="overline">LET’S GET STARTED</p><h2>一片场地，一套装备。<br>从你的运动需求开始。</h2></div><a class="pill" href="#contact">联系我们 ${icon("arrow")}</a></section>`);
 }
 function equipmentCard(p){
-  return `<article class="product-card equipment-card"><button class="product-link" data-equipment="${p.id}"><span class="photo"><img src="${p.image}" alt="" loading="lazy" decoding="async"><span class="product-flag">${p.tag}</span></span><span class="product-info"><strong>${p.name}</strong>${icon("up")}</span><span class="product-type">${p.summary}</span><span class="equipment-cta">全部询价 · 选择配置 ${icon("arrow")}</span></button></article>`;
+  return `<article class="product-card equipment-card"><button class="product-link" data-equipment="${p.id}"><span class="photo"><img src="${equipmentThumb(p)}" alt="" loading="lazy" decoding="async"><span class="product-flag">${p.tag}</span></span><span class="product-info"><strong>${p.name}</strong>${icon("up")}</span><span class="product-type">${p.summary}</span><span class="equipment-cta">全部询价 · 选择配置 ${icon("arrow")}</span></button></article>`;
 }
 function equipmentLink(sport, kind, query) {
   const params = new URLSearchParams();
@@ -223,7 +245,7 @@ function equipmentDetail(id,fromSearch=false){
   selectedEquipment=id;
   drawer("设施装备", `
     ${fromSearch ? `<button class="text-link" type="button" data-action="search">${icon("left")} 返回搜索结果</button>` : ""}
-    <figure class="equipment-photo"><img class="panel-product equipment-cover" src="${p.image}" alt="${p.name}品类参考照片"><figcaption>品类参考图</figcaption></figure>
+    <figure class="equipment-photo"><img class="panel-product equipment-cover" src="${p.image}" data-image-fallback="${equipmentThumb(p)}" alt="${p.name}品类参考照片"><figcaption>品类参考图</figcaption></figure>
     <h3 class="detail-title">${p.name}</h3><p class="service-detail">${p.description}</p>
     <div class="related-actions">
       ${p.sports.length<company.sports.length ? p.sports.map(sport=>`<a class="chip" href="${equipmentLink(sport)}">${sport}</a>`).join("") : ""}
@@ -247,7 +269,7 @@ function equipmentDetail(id,fromSearch=false){
 function about(){
   main.innerHTML=`<section class="collection about-page">
     <div class="crumb"><a href="#">首页</a>　/　关于我们</div>
-    <div class="about-lead"><div><p class="overline">ABOUT UVEO</p><h1>好材料，<br>好手艺，好服务。</h1><p class="company-name">${company.name}</p><p class="collection-intro">${company.description}</p><span class="area-label">立足广州 · 服务${company.serviceArea}</span><a class="pill" href="#contact">聊聊你的需求 ${icon("arrow")}</a></div><img src="assets/venues/basketball.jpg" alt="篮球场地与体育设施示意" loading="lazy"></div>
+    <div class="about-lead"><div><p class="overline">ABOUT UVEO</p><h1>好材料，<br>好手艺，好服务。</h1><p class="company-name">${company.name}</p><p class="collection-intro">${company.description}</p><span class="area-label">立足广州 · 服务${company.serviceArea}</span><a class="pill" href="#contact">聊聊你的需求 ${icon("arrow")}</a></div><img ${venueImageSources("basketball","(max-width: 690px) 95vw, 52vw",true)} alt="篮球场地与体育设施示意"></div>
     <div class="about-business"><article><span class="overline">01 / SPORTS VENUES</span><h2>体育场地与设施建设</h2><p>从新建规划、面层铺装，到旧场翻新、日常维护与设施配套，围绕场地实际使用需求安排服务，业务覆盖广东全省。</p><a class="text-link" href="#services">探索场地服务 ${icon("arrow")}</a></article><article><span class="overline">02 / SPORTS EQUIPMENT</span><h2>体育用品与装备批发</h2><p>涵盖篮球、匹克球、足球、羽毛球、排球、乒乓球、健身器材、网球及田径九大品类，支持独立采购与项目配套，全部询价。</p><a class="text-link" href="#equipment">浏览设施装备 ${icon("arrow")}</a></article></div>
     <div class="values-grid"><article><span>01 / MATERIALS</span><h3>用心选材</h3><p>结合运动项目、使用环境与预算，沟通适合的材料和设施配置。</p></article><article><span>02 / CRAFT</span><h3>扎实施工</h3><p>关注基础、面层与收口细节，以认真负责的手艺做好每一片场地。</p></article><article><span>03 / SERVICE</span><h3>周到服务</h3><p>从需求沟通到场地维护、用品配套，让每一个环节都有清晰回应。</p></article></div>
   </section>`;
@@ -441,7 +463,7 @@ panel.addEventListener("close",()=>{
   }
 });
 panel.addEventListener("click",e=>{if(e.target===panel && e.clientX<panel.getBoundingClientRect().left)panel.close();});
-function guideMini(g){return `<a class="mini-row" href="#guide/${g.id}"><img src="${img(g.photo)}" ${venueImageSources(g.photo,"75px")} alt="" loading="lazy"><span class="mini-text"><strong>${g.name}</strong><small>技术百科 · ${g.tag}</small></span>${icon("right")}</a>`;}
+function guideMini(g){return `<a class="mini-row" href="#guide/${g.id}"><img ${venueImageSources(g.photo,"75px")} alt="" loading="lazy"><span class="mini-text"><strong>${g.name}</strong><small>技术百科 · ${g.tag}</small></span>${icon("right")}</a>`;}
 async function copyEquipmentLink(){
   const link = new URL(location.href);
   link.hash = "equipment/" + selectedEquipment;
@@ -496,7 +518,7 @@ function renderHits(){
     ["场地模型",models.map(model=>`<a class="mini-row" href="#models/${model.id}"><img src="assets/models/${model.id}.webp" alt="" loading="lazy"><span class="mini-text"><strong>${model.name}</strong><small>查看构造部位</small></span>${icon("right")}</a>`)],
     ["场地技术百科",guides.map(guideMini)],
     ["建设与维护服务",services.map(([id,s])=>`<a class="mini-row" href="#shop/${id}"><span class="mini-text"><strong>${s.name}</strong><small>${s.intro}</small></span>${icon("right")}</a>`)],
-    ["设施装备",products.map(p=>`<button class="mini-row" type="button" data-equipment="${p.id}" data-from-search><img src="${p.image}" alt=""><span class="mini-text"><strong>${p.name}</strong><small>${p.group}</small></span>${icon("right")}</button>`)]
+    ["设施装备",products.map(p=>`<button class="mini-row" type="button" data-equipment="${p.id}" data-from-search><img src="${equipmentThumb(p)}" alt="" loading="lazy" decoding="async"><span class="mini-text"><strong>${p.name}</strong><small>${p.group}</small></span>${icon("right")}</button>`)]
   ];
   document.getElementById("hits").innerHTML=count
     ? sections.filter(([,rows])=>rows.length).map(([label,rows])=>`<h3 class="search-section-title">${label}</h3>${rows.join("")}`).join("")
@@ -508,7 +530,7 @@ function detail(id,mode="new"){
   selectedVenue=id;selectedService=Object.hasOwn(serviceTypes,mode)?mode:"new";
   const s=serviceTypes[selectedService];
   const exists=brief.some(entry=>entry.id===id && entry.service===selectedService);
-  drawer("建设与维护服务",`<img class="panel-product venue-cover" src="${img(id)}" ${venueImageSources(id,"455px")} alt="${v.name}示意"><h3 class="detail-title">${v.name}</h3><p class="detail-meta">${s.name} · 项目服务需求</p>${g.venueIds.length>1?`<p class="size-label">运动项目</p><div class="size-grid">${g.venueIds.map(venue=>`<button data-service-venue="${venue}" aria-pressed="${venue===id}">${venueById.get(venue).name}</button>`).join("")}</div>`:""}<p class="size-label">服务类型</p><div class="size-grid">${Object.entries(serviceTypes).map(([k,val])=>`<button data-service="${k}" aria-pressed="${k===selectedService}">${val.name}</button>`).join("")}</div><p class="service-detail">${v[s.field]}</p><button class="pill wide" data-action="add">${exists?"查看项目需求清单":"加入项目需求"} ${icon("arrow")}</button><p class="panel-hint">服务覆盖广东全省，具体范围与报价结合现场条件沟通确认。</p>`);
+  drawer("建设与维护服务",`<img class="panel-product venue-cover" ${venueImageSources(id,"(max-width: 490px) 90vw, 455px",true)} alt="${v.name}示意"><h3 class="detail-title">${v.name}</h3><p class="detail-meta">${s.name} · 项目服务需求</p>${g.venueIds.length>1?`<p class="size-label">运动项目</p><div class="size-grid">${g.venueIds.map(venue=>`<button data-service-venue="${venue}" aria-pressed="${venue===id}">${venueById.get(venue).name}</button>`).join("")}</div>`:""}<p class="size-label">服务类型</p><div class="size-grid">${Object.entries(serviceTypes).map(([k,val])=>`<button data-service="${k}" aria-pressed="${k===selectedService}">${val.name}</button>`).join("")}</div><p class="service-detail">${v[s.field]}</p><button class="pill wide" data-action="add">${exists?"查看项目需求清单":"加入项目需求"} ${icon("arrow")}</button><p class="panel-hint">服务覆盖广东全省，具体范围与报价结合现场条件沟通确认。</p>`);
 }
 function briefPanel(message=""){
   const removalNotice = message || lastRemoved ? `<div class="brief-notice"><span role="status">${html(message || "已移除一项需求。")}</span>${lastRemoved ? '<button class="text-link" type="button" data-action="undo-brief-remove">撤销移除</button>' : ""}</div>` : "";
@@ -516,11 +538,11 @@ function briefPanel(message=""){
     drawer("项目与采购需求清单",removalNotice+'<p class="empty">清单还是空的。可以先挑选所需服务或装备，也可以直接描述需求。</p><div class="quote-empty-links"><a class="pill" href="#services">选择场地服务</a><a class="pill outline" href="#equipment">浏览设施装备</a><a class="text-link" href="#contact/quote">直接填写询价</a></div>');
     return;
   }
-  const rows=brief.map((r,i)=>{const v=venueById.get(r.id);return `<div class="mini-row"><img src="${img(v.id)}" ${venueImageSources(v.id,"75px")} alt=""><button class="mini-text" data-venue="${v.id}" data-mode="${r.service}"><strong>${v.name}</strong><small>${serviceTypes[r.service].name}</small></button><button class="remove-entry" data-remove="${i}" aria-label="移除${v.name}${serviceTypes[r.service].name}">移除</button></div>`;}).join("");
+  const rows=brief.map((r,i)=>{const v=venueById.get(r.id);return `<div class="mini-row"><img ${venueImageSources(v.id,"75px")} alt=""><button class="mini-text" data-venue="${v.id}" data-mode="${r.service}"><strong>${v.name}</strong><small>${serviceTypes[r.service].name}</small></button><button class="remove-entry" data-remove="${i}" aria-label="移除${v.name}${serviceTypes[r.service].name}">移除</button></div>`;}).join("");
   const equipmentRows=equipmentBrief.map((r,i)=>{
     const product=equipmentById.get(r.id);
     return `<div class="cart-row">
-      <div class="mini-row"><img src="${product.image}" alt=""><div class="mini-text"><strong>${product.name}</strong><small id="line-option-${i}">${html(r.option)}</small><small class="cart-line-quantity" id="line-quantity-${i}">${r.quantity} ${product.unit}</small></div><button class="remove-entry" type="button" data-remove-equipment="${i}" aria-label="移除 ${product.name}">移除</button></div>
+      <div class="mini-row"><img src="${equipmentThumb(product)}" alt="" loading="lazy" decoding="async"><div class="mini-text"><strong>${product.name}</strong><small id="line-option-${i}">${html(r.option)}</small><small class="cart-line-quantity" id="line-quantity-${i}">${r.quantity} ${product.unit}</small></div><button class="remove-entry" type="button" data-remove-equipment="${i}" aria-label="移除 ${product.name}">移除</button></div>
       <details><summary>修改配置或数量</summary><form class="cart-edit" data-cart-index="${i}">
         <label>配置<select name="option">${inquiryChoices(product.options,r.option)}</select></label>
         <label>数量（${product.unit}）<input name="quantity" type="number" inputmode="numeric" min="1" max="${maxOrderQuantity}" step="1" value="${r.quantity}" required></label>

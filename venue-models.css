@@ -1,0 +1,278 @@
+.venue-models {
+  --model-accent: #a13320;
+  scroll-margin-top: 18px;
+  padding-bottom: clamp(28px, 4vw, 56px);
+}
+
+.venue-models-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 22px;
+  margin-bottom: 19px;
+}
+
+.venue-models-heading h2 {
+  font-size: clamp(27px, 2.4vw, 44px);
+  letter-spacing: -.055em;
+}
+
+.venue-models-heading p,
+.venue-model-summary,
+.venue-model-note p {
+  color: #575750;
+  font-size: 15px;
+  line-height: 1.68;
+}
+
+.venue-model-tabs,
+.venue-model-parts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.venue-model-tabs {
+  margin-bottom: 13px;
+}
+
+.venue-model-tabs button,
+.venue-model-parts button {
+  min-height: 44px;
+  padding: 7px 14px;
+  border: 1px solid #d3d1c9;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.venue-model-tabs button:hover,
+.venue-model-parts button:hover {
+  border-color: var(--model-accent);
+}
+
+.venue-model-tabs button[aria-selected="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.venue-model-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  min-width: 0;
+  border: 1px solid #dcdad2;
+  border-radius: 14px;
+  background: #fbfaf7;
+}
+
+.venue-model-stage {
+  --stage-ratio: 1.55;
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  aspect-ratio: var(--stage-ratio);
+  min-width: 0;
+  margin: 9px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 10px;
+  background:
+    linear-gradient(rgb(78 69 56 / .07) 1px, transparent 1px) center / 30px 30px,
+    linear-gradient(90deg, rgb(78 69 56 / .07) 1px, transparent 1px) center / 30px 30px,
+    radial-gradient(ellipse at 48% 42%, #faf9f5 5%, #e9e5dc 95%);
+}
+
+.venue-model-figure {
+  position: relative;
+  width: min(100%, calc(100% * var(--model-ratio) / var(--stage-ratio)));
+  min-width: 0;
+  margin: 0;
+}
+
+.venue-model-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 14px 13px rgb(61 44 36 / .20));
+}
+
+.venue-model-caption {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / .86);
+  color: #575750;
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.venue-model-marker {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.venue-model-marker span {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #20221e;
+  color: #fff;
+  box-shadow: 0 2px 6px #0006;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.venue-model-marker:hover span,
+.venue-model-marker[aria-pressed="true"] span {
+  background: var(--model-accent);
+}
+
+.venue-model-marker[aria-pressed="true"] span {
+  box-shadow: 0 0 0 3px rgb(161 51 32 / .37), 0 2px 6px #0006;
+}
+
+.venue-model-tabs button:focus-visible,
+.venue-model-marker:focus-visible,
+.venue-model-parts button:focus-visible,
+.venue-model-actions a:focus-visible {
+  outline: 2px solid #2666ba;
+  outline-offset: 3px;
+}
+
+.venue-model-info {
+  display: grid;
+  grid-template-rows: auto auto minmax(94px, 1fr) auto;
+  align-content: center;
+  align-self: center;
+  min-width: 0;
+  gap: 18px;
+  padding: clamp(20px, 3vw, 43px);
+}
+
+.venue-model-info h3 {
+  margin: 0 0 7px;
+  font-size: clamp(23px, 1.9vw, 33px);
+  letter-spacing: -.045em;
+  line-height: 1.2;
+}
+
+.venue-model-parts button {
+  padding-inline: 11px;
+  background: #fbfaf7;
+  font-weight: 600;
+}
+
+.venue-model-parts button[aria-pressed="true"] {
+  border-color: #bd624f;
+  background: #fae9e3;
+  color: #862a1a;
+}
+
+.venue-model-note {
+  align-self: stretch;
+  padding: 12px 15px;
+  border-inline-start: 3px solid #b24733;
+  background: #f1eee6;
+}
+
+.venue-model-note h4 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.venue-model-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 17px;
+}
+
+.venue-model-actions a {
+  min-height: 44px;
+}
+
+.venue-model-guide {
+  display: inline-flex;
+  align-items: center;
+  color: #802c1d;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 850px) {
+  .venue-model-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .venue-model-info {
+    gap: 13px;
+    padding-top: 13px;
+    grid-template-rows: auto;
+  }
+}
+
+@media (max-width: 540px) {
+  .venue-models-heading {
+    margin-bottom: 15px;
+  }
+
+  .venue-model-tabs,
+  .venue-model-parts {
+    gap: 6px;
+  }
+
+  .venue-model-tabs button,
+  .venue-model-parts button {
+    padding-inline: 10px;
+  }
+
+  .venue-model-stage {
+    margin: 6px;
+    background-size: 21px 21px, 21px 21px, auto;
+  }
+
+  .venue-model-info {
+    padding: 13px 15px 18px;
+  }
+
+  .venue-model-marker {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .venue-model-figure {
+    animation: venue-model-appear 220ms ease-out;
+  }
+
+  @keyframes venue-model-appear {
+    from { opacity: .66; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

@@ -1,0 +1,65 @@
+.hero-court-trace {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero:has(.hero-court-trace) {
+    container-type: size;
+  }
+
+  .hero-court-trace {
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    left: var(--hero-photo-position, 50%);
+    display: block;
+    width: max(100%, 240.05cqh);
+    height: auto;
+    transform: translate(calc(-1 * var(--hero-photo-position, 50%)), -50%);
+    pointer-events: none;
+    animation: court-trace-dissolve 880ms ease-out both;
+  }
+
+  .hero-court-trace path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    filter: drop-shadow(0 0 5px rgb(255 255 255 / 88%));
+    animation: court-trace-draw 680ms cubic-bezier(.22, .61, .36, 1) both;
+  }
+
+  .hero-title-intro {
+    animation: hero-title-arrival 450ms cubic-bezier(.22, .61, .36, 1) 110ms both;
+  }
+
+  .hero-slide-in {
+    animation: hero-slide-appearance 260ms ease-out;
+  }
+
+  @keyframes court-trace-draw {
+    to { stroke-dashoffset: 0; }
+  }
+
+  @keyframes court-trace-dissolve {
+    0%, 64% { opacity: .94; }
+    100% { opacity: 0; }
+  }
+
+  @keyframes hero-title-arrival {
+    from { opacity: .72; translate: 0 10px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+
+  @keyframes hero-slide-appearance {
+    from { opacity: .62; }
+    to { opacity: 1; }
+  }
+}
+
+@media (max-width: 690px) {
+  .hero-court-trace { --hero-photo-position: 80%; }
+}
